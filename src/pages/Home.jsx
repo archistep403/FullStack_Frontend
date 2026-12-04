@@ -1,0 +1,93 @@
+import { Link } from 'react-router-dom';
+import { useStore } from '../context/StoreContext';
+import ProductGrid from '../components/ProductGrid';
+import { isValidEmail } from '../lib/validators';
+import { useState } from 'react';
+import { enviarSuscripcion } from '../lib/email';
+import { CATEGORIAS } from '../lib/categorias';
+
+
+export default function Home() {
+  const { products, showToast } = useStore();
+  const [email, setEmail] = useState('');
+  const [enviando, setEnviando] = useState(false);
+
+  const handleSubscribe = async e => {
+    e.preventDefault();
+    if (enviando) return;
+    const correo = email.trim();
+    if (!isValidEmail(correo)) {
+      showToast('Ingresa un correo válido');
+      return;
+    }
+    setEnviando(true);
+    try {
+      await enviarSuscripcion(correo);
+      showToast('¡Gracias por suscribirte!');
+      setEmail('');
+    } catch (err) {
+      showToast(err.message);
+    } finally {
+      setEnviando(false);
+    }
+  };
+
+  return (
+    <>
+      <section className="hero">
+        <div className="hero-grid"></div>
+        <div className="container hero-inner">
+          <span className="eyebrow">CONSOLAS Y VIDEOJUEGOS</span>
+          <h1>Encuentra tu próxima <span className="grad-text">consola</span></h1>
+          <p className="hero-copy">La mejor tienda pa comprar :DDD</p>
+          <div className="hero-actions">
+            <Link to="/productos" className="btn btn-primary">Ver productos</Link>
+            <Link to="/contacto" className="btn btn-ghost">Contáctanos</Link>
+          </div>
+        </div>
+      </section>
+
+      <section className="categories">
+        <div className="container">
+          <h2 className="section-title">Categorías</h2>
+          <div className="cat-grid">
+            {CATEGORIAS.map(c => (
+              <Link className="cat-card" key={c.id} to={`/productos?categoria=${c.id}`}>
+                <span className="cat-icon">{c.icon}</span>
+                <h3>{c.nombre}</h3>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="products">
+        <div className="container">
+          <h2 className="section-title">Destacados</h2>
+          <ProductGrid products={products} />
+        </div>
+      </section>
+
+      <section className="newsletter">
+        <div className="container newsletter-inner">
+          <div>
+            <h2>No te pierdas las ofertas</h2>
+            <p>Suscríbete y recibe descuentos exclusivos.</p>
+          </div>
+          <form className="newsletter-form" onSubmit={handleSubscribe}>
+            <input
+              type="email"
+              placeholder="tu@correo.com"
+              required
+              value={email}
+              onChange={e => setEmail(e.target.value)}
+            />
+            <button type="submit" className="btn btn-primary" disabled={enviando}>
+              {enviando ? 'Enviando…' : 'Suscribirme'}
+            </button>
+          </form>
+        </div>
+      </section>
+    </>
+  );
+}
